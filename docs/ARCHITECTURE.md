@@ -314,7 +314,7 @@ From 1.0.0 (and its release candidates), the stable surface is everything below.
 
 | Area | Stable | Pinned by |
 |---|---|---|
-| Commands | `throt` and `throtd` commands, subcommands and flags ([README](../README.md#commands)) | `cmd/throt`, `cmd/throtd` golden tests |
+| Commands | `throt` and `throtd` commands, subcommands and flags ([guide](GUIDE.md#commands)) | `cmd/throt`, `cmd/throtd` golden tests |
 | Config | keys, their meaning and defaults; unknown keys stay errors | `internal/config` tests |
 | Local protocol v1 | methods, which are privileged, params and result fields ([Local protocol](#local-protocol)) | `internal/app/compat_test.go` |
 | `--json` output and `throt events` | field names and types, below | golden tests |
