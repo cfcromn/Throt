@@ -6,14 +6,12 @@ The format is inspired by Keep a Changelog and versions follow Semantic Versioni
 
 ## [Unreleased]
 
-### Changed
-- `throt events` prints one readable line per event on a terminal (time, a short colored tag such as `queue`, `resume`, `lease` or `exit`, then the message; the date only for events before today; `NO_COLOR` turns color off). In a pipe, or with the new `--json`, it prints JSON lines as before, so scripts are unaffected.
-- `throt usage`: Korean and other wide project names no longer push their row out of line, `FIRST` and `LAST` drop the year (it is in the `SINCE` line), and the header note is shorter.
-
 ### Added
 - `throt status --stats` shows `WAITED` and `LONGEST WAIT` per agent: time its commands spent in line for a heavy slot before they started (`throt run`, the Claude Code hook, `throt wait`), apart from `TIME QUEUED`, time paused after starting. The `stats` result gains `waited_seconds` and `longest_wait_seconds`.
 
 ### Changed
+- `throt events` prints one readable line per event on a terminal (time, a short colored tag such as `queue`, `resume`, `lease` or `exit`, then the message; the date only for events before today; `NO_COLOR` turns color off). In a pipe, or with the new `--json`, it prints JSON lines as before, so scripts are unaffected.
+- `throt usage`: Korean and other wide project names no longer push their row out of line, `FIRST` and `LAST` drop the year unless the report spans years (it is in the `SINCE` line), and the header note is shorter.
 - Docs: the README is now a short tour (why, features, quickstart, agent setup, main commands, safety). The full reference moved to [docs/GUIDE.md](docs/GUIDE.md), and its Korean translation to [docs/GUIDE.ko.md](docs/GUIDE.ko.md).
 
 ## [1.0.0-rc.2] - 2026-11-10
