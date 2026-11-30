@@ -44,7 +44,7 @@ V=$(gh release list -R cfcromn/Throt -L 1 --json tagName -q '.[0].tagName')
 gh release download "$V" -R cfcromn/Throt -p 'throt_*_darwin_arm64.tar.gz' -p checksums.txt
 shasum -a 256 --ignore-missing -c checksums.txt &&   # Linux: sha256sum
   tar -xzf throt_*_darwin_arm64.tar.gz throt throtd &&
-  mkdir -p ~/.local/bin && mv throt throtd ~/.local/bin/
+  mkdir -p ~/.local/bin && mv throt throtd ~/.local/bin/   # must be on your PATH
 
 # 2. Start the daemon in its own terminal. It only observes for now.
 throtd
@@ -59,14 +59,15 @@ Then turn the scheduler on, one step at a time:
 
 ```bash
 mkdir -p ~/.config/throt
-echo '{"scheduler": {"mode": "observe"}}' > ~/.config/throt/config.json
+# a new file; if you already have one, set scheduler.mode in it instead
+[ -e ~/.config/throt/config.json ] || echo '{"scheduler": {"mode": "observe"}}' > ~/.config/throt/config.json
 throt reload     # observe: log what it would do, act on nothing
 throt events -f  # watch the decisions as agents' builds compete
 ```
 
 When the decisions look right, set `"mode": "enforce"` and run `throt reload` again. Heavy work beyond the limit is now paused until a slot frees up. Stopping `throtd` resumes everything it paused.
 
-To start `throtd` at login, see [Run at login](docs/GUIDE.md#run-at-login). For other ways to install and for `throt update`, see [Install and update](docs/GUIDE.md#install-and-update).
+To start `throtd` at login, see [Run at login](https://github.com/cfcromn/Throt/blob/main/docs/GUIDE.md#run-at-login). For other ways to install and for `throt update`, see [Install and update](https://github.com/cfcromn/Throt/blob/main/docs/GUIDE.md#install-and-update).
 
 ## Connect your agents
 
@@ -81,7 +82,7 @@ Both only add to your config and keep a `.throt-backup` of each file they change
 throt run -- ./gradlew test   # waits for a slot, then runs the command as itself
 ```
 
-Details: [the Claude Code hook and MCP](docs/GUIDE.md#coding-agents-mcp-claude-code-hook-codex), [`throt run`](docs/GUIDE.md#wait-before-starting-throt-run), and [Gradle, Maven and Docker](docs/GUIDE.md#gradle-maven-and-docker).
+Details: [the Claude Code hook and MCP](https://github.com/cfcromn/Throt/blob/main/docs/GUIDE.md#coding-agents-mcp-claude-code-hook-codex), [`throt run`](https://github.com/cfcromn/Throt/blob/main/docs/GUIDE.md#wait-before-starting-throt-run), and [Gradle, Maven and Docker](https://github.com/cfcromn/Throt/blob/main/docs/GUIDE.md#gradle-maven-and-docker).
 
 ## Commands
 
@@ -100,7 +101,7 @@ Details: [the Claude Code hook and MCP](docs/GUIDE.md#coding-agents-mcp-claude-c
 | `throt doctor` | Diagnostics that are safe to paste into a bug report. |
 | `throt update` | Install a newer or older release. |
 
-Every command, flag and exit code is in the [guide](docs/GUIDE.md#commands).
+Every command, flag and exit code is in the [guide](https://github.com/cfcromn/Throt/blob/main/docs/GUIDE.md#commands).
 
 ## Configuration
 
@@ -125,22 +126,22 @@ The config file is optional: `~/.config/throt/config.json`.
 | `balanced` (default) | Starts at CPUs/4 and grows while the machine copes. |
 | `cool` | 1, and may pause one workload under critical pressure. |
 
-`throt config check` validates the file and `throt reload` applies it without a restart. All keys: [Configuration](docs/GUIDE.md#configuration).
+`throt config check` validates the file and `throt reload` applies it without a restart. All keys: [Configuration](https://github.com/cfcromn/Throt/blob/main/docs/GUIDE.md#configuration).
 
 ## Safety
 
 - **Observe before controlling.** The scheduler is off by default. Turn it on in `observe` mode first.
 - **Never kills.** Throt only pauses and resumes processes, and only heavy workloads of your own agents, after checking each process's PID, start time and owner.
-- **Fails open.** If `throtd` crashes or stops, your agents keep running. Paused work is recorded on disk and resumed.
+- **Fails open.** If `throtd` stops or crashes, your agents keep running. Stopping it resumes everything it paused; after a crash, paused work stays stopped until `throtd` starts again and resumes it from its record on disk.
 - **Explains itself.** Every queue, pause and resume is an event with a reason. `throt status PID` says why.
 - **Local only.** No telemetry. The only network access is `throt update`, when you run it. Throt reads executable names, never process arguments, and `throt usage` keeps only token counts and timestamps from agent logs.
 
-Throt is not a coding agent, a container orchestrator or a cloud scheduler. See [Known limitations](docs/GUIDE.md#known-limitations) for what it cannot see, such as containers inside Docker's VM.
+Throt is not a coding agent, a container orchestrator or a cloud scheduler. See [Known limitations](https://github.com/cfcromn/Throt/blob/main/docs/GUIDE.md#known-limitations) for what it cannot see, such as containers inside Docker's VM.
 
 ## Documentation
 
-- [Guide](docs/GUIDE.md): install and update, every command, the terminal UI, configuration, and [troubleshooting](docs/GUIDE.md#troubleshooting)
-- [Architecture](docs/ARCHITECTURE.md): the scheduler, process control, benchmarks and the [compatibility policy](docs/ARCHITECTURE.md#compatibility)
+- [Guide](https://github.com/cfcromn/Throt/blob/main/docs/GUIDE.md): install and update, every command, the terminal UI, configuration, and [troubleshooting](https://github.com/cfcromn/Throt/blob/main/docs/GUIDE.md#troubleshooting)
+- [Architecture](https://github.com/cfcromn/Throt/blob/main/docs/ARCHITECTURE.md): the scheduler, process control, benchmarks and the [compatibility policy](https://github.com/cfcromn/Throt/blob/main/docs/ARCHITECTURE.md#compatibility)
 - [Security and privacy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 **Status: 1.0 release candidate** (v1.0.0-rc.2), for macOS and Linux. Nothing documented breaks within 1.x.
