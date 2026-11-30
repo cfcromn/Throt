@@ -30,13 +30,14 @@ var eventColors = map[string]string{
 }
 
 // eventPrinter returns how throt events prints one event: a line per event
-// on a terminal (time, a short tag, the message), else a JSON line.
-func eventPrinter(w io.Writer, asJSON bool, now time.Time) func(domain.Event) {
+// on a terminal (time, a short tag, the message), else a JSON line. now
+// is read per event, so following across midnight dates the old events.
+func eventPrinter(w io.Writer, asJSON bool, now func() time.Time) func(domain.Event) {
 	if asJSON || !isTerminalStream(w) {
 		return jsonLines(w)
 	}
 	color := os.Getenv("NO_COLOR") == ""
-	return func(e domain.Event) { fmt.Fprintln(w, eventLine(e, now, color)) }
+	return func(e domain.Event) { fmt.Fprintln(w, eventLine(e, now(), color)) }
 }
 
 // eventLine renders e: "08:37:54  queue     java (claude-16): ...", with

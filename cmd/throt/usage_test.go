@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"strings"
 	"testing"
@@ -90,11 +92,34 @@ no agent sessions found in:
 	}
 }
 
-func TestWideCell(t *testing.T) {
-	if got := wideCell("스트레스 풀기"); got != "스트레스 풀기      " {
-		t.Errorf("wideCell = %q", got)
+// TestWideTable checks that a Korean cell, two columns per character on
+// screen, keeps the next column aligned with ASCII rows.
+func TestWideTable(t *testing.T) {
+	var b bytes.Buffer
+	tw := newWideTable(&b)
+	fmt.Fprintln(tw, "PROJECT\tSESSIONS\tTOKENS")
+	fmt.Fprintln(tw, "스트레스 풀기\t3\t12")
+	fmt.Fprintln(tw, "mvp-tasks\t10\t5")
+	tw.Flush()
+	want := "PROJECT        SESSIONS  TOKENS\n" +
+		"스트레스 풀기  3         12\n" +
+		"mvp-tasks      10        5\n"
+	if b.String() != want {
+		t.Errorf("got\n%s\nwant\n%s", b.String(), want)
 	}
-	if got := wideCell("mvp-tasks"); got != "mvp-tasks" {
-		t.Errorf("ascii changed: %q", got)
+}
+
+// TestUsageCellTime checks that FIRST and LAST keep the year when a report
+// spans years.
+func TestUsageCellTime(t *testing.T) {
+	var r usage.Report
+	r.Total.First = time.Date(2025, 10, 28, 9, 0, 0, 0, time.Local)
+	r.Total.Last = time.Date(2025, 11, 2, 9, 0, 0, 0, time.Local)
+	if got := usageCellTime(r); got != "01-02 15:04" {
+		t.Errorf("one year: %q", got)
+	}
+	r.Total.Last = time.Date(2026, 10, 28, 9, 0, 0, 0, time.Local)
+	if got := usageCellTime(r); got != usageTime {
+		t.Errorf("two years: %q", got)
 	}
 }

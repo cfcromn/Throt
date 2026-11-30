@@ -27,7 +27,7 @@ func cmdEvents(ctx context.Context, e env, args []string) error {
 		ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 		defer stop()
 		c := daemonClient{socket: cfg.SocketPath}
-		return follow(ctx, c.EventsSince, eventPrinter(e.stdout, asJSON, time.Now()), e.stderr, followInterval, limit)
+		return follow(ctx, c.EventsSince, eventPrinter(e.stdout, asJSON, time.Now), e.stderr, followInterval, limit)
 	}
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
@@ -35,7 +35,7 @@ func cmdEvents(ctx context.Context, e env, args []string) error {
 	if err := transport.Call(ctx, cfg.SocketPath, "events", app.EventsParams{Limit: limit}, &events); err != nil {
 		return err
 	}
-	print := eventPrinter(e.stdout, asJSON, time.Now())
+	print := eventPrinter(e.stdout, asJSON, time.Now)
 	for _, ev := range events {
 		print(ev)
 	}

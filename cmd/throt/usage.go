@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"flag"
@@ -9,9 +10,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"text/tabwriter"
 	"time"
-	"unicode/utf8"
 
 	"charm.land/lipgloss/v2"
 	"github.com/cfcromn/Throt/internal/usage"
@@ -124,16 +123,17 @@ func printUsage(w io.Writer, r usage.Report, sources []usage.Source) {
 		return
 	}
 	const counts = "INPUT\tOUTPUT\tCACHE WRITE\tCACHE READ\tMESSAGES\tACTIVE\tFIRST\tLAST"
-	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	layout := usageCellTime(r)
+	tw := newWideTable(w)
 	fmt.Fprintln(tw, "AGENT\tSESSIONS\t"+counts)
 	for _, a := range r.Agents {
-		fmt.Fprintf(tw, "%s\t%d\t%s\n", a.Agent, a.Sessions, usageCounts(a))
+		fmt.Fprintf(tw, "%s\t%d\t%s\n", a.Agent, a.Sessions, usageCounts(a, layout))
 	}
-	fmt.Fprintf(tw, "total\t%d\t%s\n", r.Total.Sessions, usageCounts(r.Total))
+	fmt.Fprintf(tw, "total\t%d\t%s\n", r.Total.Sessions, usageCounts(r.Total, layout))
 	tw.Flush()
 	fmt.Fprintln(w)
 
-	tw = tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	tw = newWideTable(w)
 	switch r.By {
 	case usage.ByProject:
 		fmt.Fprintln(tw, "PROJECT\tSESSIONS\t"+counts)
@@ -145,13 +145,13 @@ func printUsage(w io.Writer, r usage.Report, sources []usage.Source) {
 	for _, row := range r.Rows {
 		switch r.By {
 		case usage.ByProject:
-			fmt.Fprintf(tw, "%s\t%d\t", wideCell(orDash(row.Project)), row.Sessions)
+			fmt.Fprintf(tw, "%s\t%d\t", orDash(row.Project), row.Sessions)
 		case usage.ByHour:
 			fmt.Fprintf(tw, "%s\t%d\t", row.Hour.Local().Format(usageTime), row.Sessions)
 		default:
-			fmt.Fprintf(tw, "%s\t%s\t%s\t", shortID(row.Session), row.Agent, wideCell(orDash(row.Project)))
+			fmt.Fprintf(tw, "%s\t%s\t%s\t", shortID(row.Session), row.Agent, orDash(row.Project))
 		}
-		fmt.Fprintln(tw, usageCounts(row))
+		fmt.Fprintln(tw, usageCounts(row, layout))
 	}
 	tw.Flush()
 	if r.SkippedLines > 0 {
@@ -159,21 +159,58 @@ func printUsage(w io.Writer, r usage.Report, sources []usage.Source) {
 	}
 }
 
-// usageCounts renders the count columns of row.
-func usageCounts(row usage.Row) string {
+// usageCounts renders the count columns of row, FIRST and LAST in layout.
+func usageCounts(row usage.Row, layout string) string {
 	return fmt.Sprintf("%s\t%s\t%s\t%s\t%d\t%s\t%s\t%s", tokenText(row.Input), tokenText(row.Output),
 		tokenText(row.CacheWrite), tokenText(row.CacheRead), row.Messages,
 		activeText(time.Duration(row.ActiveSeconds)*time.Second),
-		row.First.Local().Format(usageCellTime), row.Last.Local().Format(usageCellTime))
+		row.First.Local().Format(layout), row.Last.Local().Format(layout))
 }
 
-// usageCellTime is FIRST and LAST: the year is in the SINCE line.
-const usageCellTime = "01-02 15:04"
+// usageCellTime is FIRST and LAST when the report lies within one year,
+// which the SINCE line shows; else they keep the year.
+func usageCellTime(r usage.Report) string {
+	if r.Total.First.Local().Year() != r.Total.Last.Local().Year() {
+		return usageTime
+	}
+	return "01-02 15:04"
+}
 
-// wideCell pads s so tabwriter, which counts runes, aligns it by its
-// width on screen: a Korean or CJK character takes two cells.
-func wideCell(s string) string {
-	return s + strings.Repeat(" ", max(lipgloss.Width(s)-utf8.RuneCountInString(s), 0))
+// wideTable is a tabwriter that measures cells by their width on screen,
+// so a Korean or CJK character counts two columns; tabwriter counts
+// runes. Cells are tab-separated, columns are 2 apart, and the last cell
+// of a line is not padded.
+type wideTable struct {
+	bytes.Buffer
+	w io.Writer
+}
+
+func newWideTable(w io.Writer) *wideTable { return &wideTable{w: w} }
+
+func (t *wideTable) Flush() {
+	var rows [][]string
+	var widths []int
+	for line := range strings.Lines(t.String()) {
+		cells := strings.Split(strings.TrimSuffix(line, "\n"), "\t")
+		for i, c := range cells[:len(cells)-1] {
+			if i == len(widths) {
+				widths = append(widths, 0)
+			}
+			widths[i] = max(widths[i], lipgloss.Width(c))
+		}
+		rows = append(rows, cells)
+	}
+	for _, cells := range rows {
+		var b strings.Builder
+		for i, c := range cells {
+			b.WriteString(c)
+			if i < len(cells)-1 {
+				b.WriteString(strings.Repeat(" ", widths[i]-lipgloss.Width(c)+2))
+			}
+		}
+		fmt.Fprintln(t.w, b.String())
+	}
+	t.Reset()
 }
 
 // tokenText renders a token count: exact below 10,000, then "12.3k",
