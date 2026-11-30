@@ -9,7 +9,7 @@ Build Throt as a small, safe, explainable resource-aware runtime for local codin
 ## Read first
 
 Before modifying behavior, read:
-1. `README.md`
+1. `README.md` and `docs/GUIDE.md`
 2. `docs/ARCHITECTURE.md` (architecture, scheduler, platform, decisions)
 3. `CONTRIBUTING.md` (development workflow and engineering rules)
 
